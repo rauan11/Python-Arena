@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Python Теру Аренасы</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'Menlo', 'monospace']
+          },
+          colors: {
+            arena: {
+              blue: '#3b82f6',
+              gold: '#f2c230',
+              emerald: '#10b981',
+              coral: '#f43f5e'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .code-area {
+      font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.85;
+    }
+    .char-ok { color: #10b981; }
+    .dark .char-ok { color: #34d399; }
+    .char-cur {
+      background-color: #f2c230;
+      color: #0f172a;
+      border-radius: 3px;
+      padding: 0 1px;
+      animation: pulse-cur 1s infinite;
+    }
+    .char-err {
+      background-color: #f43f5e;
+      color: #fff;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+    @keyframes pulse-cur {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(242, 194, 48, 0.7); }
+      50% { box-shadow: 0 0 0 4px rgba(242, 194, 48, 0); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+    .shake { animation: shake 0.2s ease-in-out; }
+    .track-racer {
+      transition: left 0.22s linear;
+    }
+    .fire-badge {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+    }
+    .hidden-input {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b1220] dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-[#0f172a]/85 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-emerald-400 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-blue-500/20">
+          🐍
+        </div>
+        <div>
+          <h1 id="app-title" class="font-extrabold text-base sm:text-lg leading-tight tracking-tight">Python Теру Аренасы</h1>
+          <div id="user-mini-status" class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Language, Sound, Theme -->
+      <div class="flex items-center gap-2">
+        <div class="flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-xs font-semibold">
+          <button data-lang="kk" class="lang-btn px-2.5 py-1.5 rounded-lg transition">ҚАЗ</button>
+          <button data-lang="ru" class="lang-btn px-2.5 py-1.5 rounded-lg transition">РУС</button>
+          <button data-lang="en" class="lang-btn px-2.5 py-1.5 rounded-lg transition">ENG</button>
+        </div>
+        <button id="sound-toggle" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition text-sm" title="Sound">
+          🔊
+        </button>
+        <button id="theme-toggle" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition text-sm" title="Theme">
+          🌙
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="max-w-5xl mx-auto px-4 pb-2 flex gap-1.5 overflow-x-auto">
+      <button data-tab="arena" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+        <span>🏁</span><span id="tab-label-arena">Арена</span>
+      </button>
+      <button data-tab="leaderboard" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+        <span>🏆</span><span id="tab-label-leaderboard">Лидерлер</span>
+      </button>
+      <button data-tab="achievements" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+        <span>🎖️</span><span id="tab-label-achievements">Жетістіктер</span>
+      </button>
+      <button data-tab="profile" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+        <span>👤</span><span id="tab-label-profile">Профиль</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- ==================== TAB 1: ARENA ==================== -->
+    <section id="view-arena" class="space-y-4">
+      <!-- Mode Selector -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+        <button data-mode="bot" class="mode-btn p-3 rounded-2xl border text-left transition">
+          <div class="text-xl mb-1">🤖</div>
+          <div id="m-bot-title" class="font-bold text-sm">Ботпен жарыс</div>
+          <div id="m-bot-desc" class="text-[11px] opacity-75">AI-мен бәсеке</div>
+        </button>
+        <button data-mode="sprint" class="mode-btn p-3 rounded-2xl border text-left transition">
+          <div class="text-xl mb-1">⏱️</div>
+          <div id="m-sprint-title" class="font-bold text-sm">60с Спринт</div>
+          <div id="m-sprint-desc" class="text-[11px] opacity-75">Уақытқа шабуыл</div>
+        </button>
+        <button data-mode="bugfix" class="mode-btn p-3 rounded-2xl border text-left transition">
+          <div class="text-xl mb-1">🐞</div>
+          <div id="m-bugfix-title" class="font-bold text-sm">Қатені түзет</div>
+          <div id="m-bugfix-desc" class="text-[11px] opacity-75">Bug Fix Sprint</div>
+        </button>
+        <button data-mode="hardcore" class="mode-btn p-3 rounded-2xl border text-left transition">
+          <div class="text-xl mb-1">💀</div>
+          <div id="m-hardcore-title" class="font-bold text-sm">Хардкор</div>
+          <div id="m-hardcore-desc" class="text-[11px] opacity-75">1 қате = соңы</div>
+        </button>
+      </div>
+
+      <!-- Options Bar (Difficulty & Bot Level) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#131c31] border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="lbl-difficulty" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Деңгей:</span>
+          <button data-diff="easy" class="diff-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">Оңай</button>
+          <button data-diff="medium" class="diff-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">Орташа</button>
+          <button data-diff="hard" class="diff-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">Қиын</button>
+        </div>
+
+        <div id="bot-selector" class="flex flex-wrap items-center gap-2">
+          <span id="lbl-bot" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Бот:</span>
+          <button data-bot="120" class="bot-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">120 CPM</button>
+          <button data-bot="220" class="bot-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">220 CPM</button>
+          <button data-bot="350" class="bot-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">350 CPM</button>
+        </div>
+      </div>
+
+      <!-- Visual Race Track (Shown in Bot Mode & others as progress) -->
+      <div class="bg-white dark:bg-[#131c31] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between text-xs font-semibold">
+          <span id="track-title" class="text-slate-500 dark:text-slate-400">Жарыс жолы</span>
+          <span id="combo-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+            x1 COMBO
+          </span>
+        </div>
+
+        <!-- User Lane -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span id="racer-user-name">🚀 Сіз</span>
+            <span id="racer-user-pct">0%</span>
+          </div>
+          <div class="relative h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="user-progress-fill" class="h-full bg-gradient-to-r from-blue-500 to-emerald-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+            <div id="user-racer-icon" class="track-racer absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-sm pointer-events-none" style="left: 2%">🚀</div>
+          </div>
+        </div>
+
+        <!-- Bot Lane (only visible in Bot Race) -->
+        <div id="bot-lane" class="space-y-1">
+          <div class="flex justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span id="racer-bot-name">🤖 AI Бот (220 CPM)</span>
+            <span id="racer-bot-pct">0%</span>
+          </div>
+          <div class="relative h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="bot-progress-fill" class="h-full bg-gradient-to-r from-rose-500 to-amber-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+            <div id="bot-racer-icon" class="track-racer absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-sm pointer-events-none" style="left: 2%">🏎️</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bug Fix Hint Panel (visible only in bugfix mode) -->
+      <div id="bugfix-panel" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3.5 text-sm space-y-2">
+        <div class="flex items-center gap-2 font-bold text-amber-600 dark:text-amber-400">
+          <span>🐞</span><span id="bugfix-hint-title">Қате коды (түзетілген нұсқасын теріңіз):</span>
+        </div>
+        <pre id="bugfix-broken-code" class="code-area text-xs sm:text-sm bg-white/70 dark:bg-slate-900/70 p-2.5 rounded-xl text-rose-500 border border-rose-500/20"></pre>
+        <div id="bugfix-hint-text" class="text-xs text-slate-600 dark:text-slate-300"></div>
+      </div>
+
+      <!-- Typing Arena Box -->
+      <div id="code-wrapper" class="bg-white dark:bg-[#131c31] border-2 border-slate-200 dark:border-slate-700 rounded-2xl p-4 sm:p-6 cursor-text transition shadow-sm">
+        <div class="flex items-center justify-between mb-3 text-xs text-slate-500 dark:text-slate-400">
+          <span id="snippet-meta" class="font-mono font-semibold text-blue-500">main.py</span>
+          <span id="help-hint">Кодты басып теруді бастаңыз</span>
+        </div>
+        <pre id="code-display" class="code-area text-base sm:text-lg text-slate-400 dark:text-slate-500 select-none"></pre>
+      </div>
+
+      <textarea id="typing-input" class="hidden-input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Python typing input"></textarea>
+
+      <!-- Live Stats Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-[#131c31] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 text-center">
+          <div id="stat-cpm" class="text-2xl sm:text-3xl font-extrabold text-blue-500 font-mono">0</div>
+          <div id="lbl-cpm" class="text-xs text-slate-500 dark:text-slate-400">таңба/мин</div>
+        </div>
+        <div class="bg-white dark:bg-[#131c31] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 text-center">
+          <div id="stat-acc" class="text-2xl sm:text-3xl font-extrabold text-emerald-500 font-mono">100%</div>
+          <div id="lbl-acc" class="text-xs text-slate-500 dark:text-slate-400">дәлдік</div>
+        </div>
+        <div class="bg-white dark:bg-[#131c31] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 text-center">
+          <div id="stat-time" class="text-2xl sm:text-3xl font-extrabold text-amber-500 font-mono">0с</div>
+          <div id="lbl-time" class="text-xs text-slate-500 dark:text-slate-400">уақыт</div>
+        </div>
+        <div class="bg-white dark:bg-[#131c31] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 text-center">
+          <div id="stat-streak" class="text-2xl sm:text-3xl font-extrabold text-rose-500 font-mono">0</div>
+          <div id="lbl-streak" class="text-xs text-slate-500 dark:text-slate-400">серия</div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btn-restart" class="px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm transition shadow-md shadow-blue-500/20">
+          🔄 Қайта бастау
+        </button>
+        <button id="btn-next" class="px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold text-sm transition">
+          ⏭️ Келесі код
+        </button>
+      </div>
+
+      <!-- Post-Race Summary Card -->
+      <div id="result-card" class="hidden bg-white dark:bg-[#131c31] border border-emerald-500/40 rounded-2xl p-5 space-y-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="res-title" class="text-xl font-extrabold text-emerald-500">🎉 Жарыс аяқталды!</h2>
+          <span id="res-xp" class="px-3 py-1 rounded-full bg-amber-500/15 text-amber-500 font-bold text-sm">+0 XP</span>
+        </div>
+        <div id="res-bot-outcome" class="text-sm font-semibold"></div>
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl">
+            <div id="res-cpm" class="text-xl font-extrabold text-blue-500 font-mono">0</div>
+            <div class="text-[11px] text-slate-500">CPM</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl">
+            <div id="res-acc" class="text-xl font-extrabold text-emerald-500 font-mono">100%</div>
+            <div class="text-[11px] text-slate-500" id="res-lbl-acc">Дәлдік</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl">
+            <div id="res-time" class="text-xl font-extrabold text-amber-500 font-mono">0с</div>
+            <div class="text-[11px] text-slate-500" id="res-lbl-time">Уақыт</div>
+          </div>
+        </div>
+        <div id="res-mistakes" class="text-xs text-slate-600 dark:text-slate-300"></div>
+        <div id="res-new-badges" class="hidden flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LEADERBOARD ==================== -->
+    <section id="view-leaderboard" class="hidden space-y-4">
+      <div class="bg-white dark:bg-[#131c31] border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="lb-title" class="text-lg font-extrabold flex items-center gap-2">🏆 Лидерлер тақтасы</h2>
+          <span id="lb-sync-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">Live</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th class="py-2.5 pr-3">#</th>
+                <th class="py-2.5 pr-3" id="lb-th-player">Ойыншы</th>
+                <th class="py-2.5 pr-3 text-right" id="lb-th-cpm">Рекорд CPM</th>
+                <th class="py-2.5 pr-3 text-right">XP</th>
+                <th class="py-2.5 text-right" id="lb-th-acc">Дәлдік</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ACHIEVEMENTS ==================== -->
+    <section id="view-achievements" class="hidden space-y-4">
+      <div class="bg-white dark:bg-[#131c31] border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+        <h2 id="ach-title" class="text-lg font-extrabold mb-4">🎖️ Жетістіктер</h2>
+        <div id="achievements-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PROFILE & AUTH ==================== -->
+    <section id="view-profile" class="hidden space-y-4">
+      <div class="bg-white dark:bg-[#131c31] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="prof-avatar-big" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-emerald-500/20 border border-blue-500/30 flex items-center justify-center text-3xl">
+              🐍
+            </div>
+            <div>
+              <h2 id="prof-name" class="text-xl font-extrabold">Қонақ</h2>
+              <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5">
+                <span id="prof-level-badge" class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 font-bold">LV 1</span>
+                <span id="prof-xp-text">0 / 200 XP</span>
+              </div>
+              <div class="w-48 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-2">
+                <div id="prof-xp-bar" class="h-full bg-gradient-to-r from-blue-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+          <button id="btn-logout" class="hidden px-4 py-2 rounded-xl bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 font-semibold text-xs transition">
+            Шығу
+          </button>
+        </div>
+
+        <!-- Profile Stats Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl text-center">
+            <div id="prof-races" class="text-2xl font-extrabold text-blue-500 font-mono">0</div>
+            <div id="prof-lbl-races" class="text-xs text-slate-500">Жарыс</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl text-center">
+            <div id="prof-best-cpm" class="text-2xl font-extrabold text-emerald-500 font-mono">0</div>
+            <div id="prof-lbl-best" class="text-xs text-slate-500">Рекорд CPM</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl text-center">
+            <div id="prof-avg-acc" class="text-2xl font-extrabold text-amber-500 font-mono">0%</div>
+            <div id="prof-lbl-acc" class="text-xs text-slate-500">Орташа дәлдік</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl text-center">
+            <div id="prof-wins" class="text-2xl font-extrabold text-rose-500 font-mono">0</div>
+            <div id="prof-lbl-wins" class="text-xs text-slate-500">Бот жеңісі</div>
+          </div>
+        </div>
+
+        <!-- Edit Nickname & Avatar -->
+        <div class="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
+          <h3 id="prof-edit-title" class="font-bold text-sm">Тіркелу / Профильді баптау</h3>
+          <div class="flex flex-wrap gap-2">
+            <input id="input-nickname" type="text" maxlength="20" placeholder="Никнейм (мысалы: Rauan_Dev)"
+              class="flex-1 min-w-[200px] px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button id="btn-save-profile" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm transition">
+              Сақтау
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span id="prof-lbl-avatar" class="text-xs text-slate-500 mr-1">Аватар:</span>
+            <button data-avatar="🐍" class="avatar-btn w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl hover:scale-110 transition">🐍</button>
+            <button data-avatar="🚀" class="avatar-btn w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl hover:scale-110 transition">🚀</button>
+            <button data-avatar="🦊" class="avatar-btn w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl hover:scale-110 transition">🦊</button>
+            <button data-avatar="⚡" class="avatar-btn w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl hover:scale-110 transition">⚡</button>
+            <button data-avatar="🐉" class="avatar-btn w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl hover:scale-110 transition">🐉</button>
+            <button data-avatar="🤖" class="avatar-btn w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl hover:scale-110 transition">🤖</button>
+            <button data-avatar="🦅" class="avatar-btn w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl hover:scale-110 transition">🦅</button>
+            <button data-avatar="🔥" class="avatar-btn w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl hover:scale-110 transition">🔥</button>
+          </div>
+          <p id="prof-save-msg" class="text-xs text-emerald-500 font-medium hidden"></p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== 1. FIREBASE INIT (with graceful fallback) ====================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'python-typing-arena';
+    let db = null;
+    let auth = null;
+    let fbUser = null;
+    let cloudLeaderboard = [];
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined') return;
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        fbUser = auth.currentUser;
+        if (!fbUser) return;
+        listenLeaderboard();
+        syncProfileToCloud();
+      } catch (err) {
+        console.warn('Offline / guest mode active:', err.message);
+      }
+    }
+
+    function listenLeaderboard() {
+      if (!db || !fbUser) return;
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
+      onSnapshot(
+        colRef,
+        (snap) => {
+          cloudLeaderboard = [];
+          snap.forEach((d) => cloudLeaderboard.push(d.data()));
+          renderLeaderboard();
+        },
+        (err) => console.warn('Leaderboard snapshot error:', err)
+      );
+    }
+
+    async function syncProfileToCloud() {
+      if (!db || !fbUser || !profile.nickname) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'leaderboard', fbUser.uid);
+        await setDoc(ref, {
+          uid: fbUser.uid,
+          nickname: profile.nickname,
+          avatar: profile.avatar,
+          bestCpm: profile.bestCpm,
+          xp: profile.xp,
+          avgAcc: profile.races > 0 ? Math.round(profile.totalAcc / profile.races) : 0,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Cloud sync error:', err.message);
+      }
+    }
+
+    // ==================== 2. TRANSLATIONS (kk / ru / en) ====================
+    const I18N = {
+      kk: {
+        title: 'Python Теру Аренасы',
+        tabs: { arena: 'Арена', leaderboard: 'Лидерлер', achievements: 'Жетістіктер', profile: 'Профиль' },
+        modes: {
+          bot: ['Ботпен жарыс', 'AI-мен бәсеке'],
+          sprint: ['60с Спринт', 'Уақытқа шабуыл'],
+          bugfix: ['Қатені түзет', 'Bug Fix Sprint'],
+          hardcore: ['Хардкор', '1 қате = соңы']
+        },
+        lblDiff: 'Деңгей:',
+        diffs: { easy: 'Оңай', medium: 'Орташа', hard: 'Қиын' },
+        lblBot: 'Бот:',
+        trackTitle: 'Жарыс жолы',
+        racerUser: 'Сіз',
+        racerBot: 'AI Бот',
+        helpHint: 'Кодты басып теруді бастаңыз',
+        lblCpm: 'таңба/мин',
+        lblAcc: 'дәлдік',
+        lblTime: 'уақыт',
+        lblStreak: 'серия',
+        restart: '🔄 Қайта бастау',
+        next: '⏭️ Келесі код',
+        bugHintTitle: 'Қате коды (түзетілген нұсқасын теріңіз):',
+        done: '🎉 Жарыс аяқталды!',
+        sprintDone: '⏱️ Уақыт бітті!',
+        hardcoreFail: '💀 Қате кетті! Хардкор аяқталды.',
+        botWin: '🏆 Құттықтаймыз! Сіз AI Ботты жеңдіңіз!',
+        botLose: '🤖 AI Бот бірінші жетті. Тағы байқап көріңіз!',
+        wrongLabel: 'Жиі қателескен таңбалар: ',
+        cleanRun: '✨ Бірде-бір қате жоқ! Мінсіз!',
+        space: 'бос орын',
+        lbTitle: '🏆 Лидерлер тақтасы',
+        lbPlayer: 'Ойыншы',
+        lbCpm: 'Рекорд CPM',
+        lbAcc: 'Дәлдік',
+        achTitle: '🎖️ Жетістіктер',
+        profRaces: 'Жарыс',
+        profBest: 'Рекорд CPM',
+        profAcc: 'Орташа дәлдік',
+        profWins: 'Бот жеңісі',
+        profEdit: 'Тіркелу / Профильді баптау',
+        profSave: 'Сақтау',
+        profAvatar: 'Аватар:',
+        profSaved: 'Профиль сәтті сақталды!',
+        guest: 'Қонақ',
+        ask: 'Атың кім?',
+        hi: 'Сәлем',
+        even: 'жұп'
+      },
+      ru: {
+        title: 'Арена Набора Python',
+        tabs: { arena: 'Арена', leaderboard: 'Лидеры', achievements: 'Достижения', profile: 'Профиль' },
+        modes: {
+          bot: ['Гонка с ботом', 'Соперник AI'],
+          sprint: ['60с Спринт', 'На время'],
+          bugfix: ['Исправь баг', 'Bug Fix Sprint'],
+          hardcore: ['Хардкор', '1 ошибка = стоп']
+        },
+        lblDiff: 'Сложность:',
+        diffs: { easy: 'Легко', medium: 'Средне', hard: 'Сложно' },
+        lblBot: 'Бот:',
+        trackTitle: 'Трасса гонки',
+        racerUser: 'Вы',
+        racerBot: 'AI Бот',
+        helpHint: 'Нажмите на код, чтобы начать',
+        lblCpm: 'знаков/мин',
+        lblAcc: 'точность',
+        lblTime: 'время',
+        lblStreak: 'серия',
+        restart: '🔄 Заново',
+        next: '⏭️ Следующий',
+        bugHintTitle: 'Код с ошибкой (введите исправленный вариант):',
+        done: '🎉 Гонка завершена!',
+        sprintDone: '⏱️ Время вышло!',
+        hardcoreFail: '💀 Ошибка! Хардкор окончен.',
+        botWin: '🏆 Поздравляем! Вы обогнали AI Бота!',
+        botLose: '🤖 AI Бот финишировал первым. Попробуйте ещё!',
+        wrongLabel: 'Частые ошибки: ',
+        cleanRun: '✨ Ни одной ошибки! Идеально!',
+        space: 'пробел',
+        lbTitle: '🏆 Таблица лидеров',
+        lbPlayer: 'Игрок',
+        lbCpm: 'Рекорд CPM',
+        lbAcc: 'Точность',
+        achTitle: '🎖️ Достижения',
+        profRaces: 'Гонок',
+        profBest: 'Рекорд CPM',
+        profAcc: 'Средняя точность',
+        profWins: 'Побед над ботом',
+        profEdit: 'Регистрация / Настройка профиля',
+        profSave: 'Сохранить',
+        profAvatar: 'Аватар:',
+        profSaved: 'Профиль успешно сохранён!',
+        guest: 'Гость',
+        ask: 'Как тебя зовут?',
+        hi: 'Привет',
+        even: 'чётное'
+      },
+      en: {
+        title: 'Python Typing Arena',
+        tabs: { arena: 'Arena', leaderboard: 'Leaderboard', achievements: 'Badges', profile: 'Profile' },
+        modes: {
+          bot: ['Bot Race', 'VS AI Rival'],
+          sprint: ['60s Sprint', 'Time Attack'],
+          bugfix: ['Bug Fix', 'Fix & Type'],
+          hardcore: ['Hardcore', '1 miss = out']
+        },
+        lblDiff: 'Level:',
+        diffs: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
+        lblBot: 'Bot:',
+        trackTitle: 'Race Track',
+        racerUser: 'You',
+        racerBot: 'AI Bot',
+        helpHint: 'Tap the code to start typing',
+        lblCpm: 'chars/min',
+        lblAcc: 'accuracy',
+        lblTime: 'time',
+        lblStreak: 'streak',
+        restart: '🔄 Restart',
+        next: '⏭️ Next snippet',
+        bugHintTitle: 'Broken code (type the fixed version):',
+        done: '🎉 Race Complete!',
+        sprintDone: '⏱️ Time is up!',
+        hardcoreFail: '💀 Mistake! Hardcore run ended.',
+        botWin: '🏆 Awesome! You beat the AI Bot!',
+        botLose: '🤖 AI Bot finished first. Try again!',
+        wrongLabel: 'Most missed: ',
+        cleanRun: '✨ Zero mistakes! Flawless!',
+        space: 'space',
+        lbTitle: '🏆 Leaderboard',
+        lbPlayer: 'Player',
+        lbCpm: 'Best CPM',
+        lbAcc: 'Accuracy',
+        achTitle: '🎖️ Achievements',
+        profRaces: 'Races',
+        profBest: 'Best CPM',
+        profAcc: 'Avg Accuracy',
+        profWins: 'Bot Wins',
+        profEdit: 'Register / Edit Profile',
+        profSave: 'Save',
+        profAvatar: 'Avatar:',
+        profSaved: 'Profile saved successfully!',
+        guest: 'Guest',
+        ask: 'What is your name?',
+        hi: 'Hello',
+        even: 'even'
+      }
+    };
+
+    // ==================== 3. SNIPPETS & BUGFIXES ====================
+    const SNIPPETS = {
+      easy: [
+        { file: 'hello.py', code: 'name = input("@ask ")\nprint(f"@hi, {name}!")' },
+        { file: 'math.py', code: 'a = 12\nb = 8\nprint(a + b, a * b)' },
+        { file: 'greet.py', code: 'user = "Rauan"\nscore = 99\nprint(f"{user}: {score}")' }
+      ],
+      medium: [
+        { file: 'even.py', code: 'for i in range(1, 11):\n    if i % 2 == 0:\n        print(i, "@even")' },
+        { file: 'square.py', code: 'def square(x):\n    return x * x\n\nprint(square(7))' },
+        { file: 'sum_list.py', code: 'nums = [4, 8, 15, 16, 23, 42]\ntotal = 0\nfor n in nums:\n    total += n\nprint(total)' }
+      ],
+      hard: [
+        { file: 'dict_loop.py', code: 'scores = {"Ali": 90, "Dana": 95}\nfor key, val in scores.items():\n    print(f"{key} -> {val}")' },
+        { file: 'comp.py', code: 'nums = [1, 2, 3, 4, 5]\nsquares = [x ** 2 for x in nums if x % 2 == 1]\nprint(squares)' },
+        { file: 'try_except.py', code: 'try:\n    val = int("42")\nexcept ValueError:\n    val = 0\nprint(val)' }
+      ]
+    };
+
+    const BUGFIXES = [
+      {
+        file: 'fix_if.py',
+        broken: 'if x = 5:\n    print("Five")',
+        code: 'if x == 5:\n    print("Five")',
+        hint: { kk: 'Салыстыру үшін = емес, == қолданыңыз', ru: 'Для сравнения используйте == вместо =', en: 'Use == instead of = for comparison' }
+      },
+      {
+        file: 'fix_def.py',
+        broken: 'def add(a, b)\n    return a + b',
+        code: 'def add(a, b):\n    return a + b',
+        hint: { kk: 'Функция соңында қос нүкте (:) жетіспейді', ru: 'Не хватает двоеточия (:) после параметров', en: 'Missing colon (:) after function header' }
+      },
+      {
+        file: 'fix_str.py',
+        broken: 'age = 20\nprint("Age: " + age)',
+        code: 'age = 20\nprint(f"Age: {age}")',
+        hint: { kk: 'Сан мен жолды біріктіру үшін f-string қолданыңыз', ru: 'Используйте f-string для вывода числа в строке', en: 'Use an f-string to format integer in text' }
+      }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'first', icon: '🎯', title: { kk: 'Алғашқы жарыс', ru: 'Первая гонка', en: 'First Race' }, desc: { kk: '1 жарысты аяқтаңыз', ru: 'Завершите 1 гонку', en: 'Complete 1 race' } },
+      { id: 'speed200', icon: '⚡', title: { kk: 'Жылдам саусақ', ru: 'Быстрые пальцы', en: 'Speed Demon' }, desc: { kk: '200+ CPM нәтижесіне жетіңіз', ru: 'Достигните 200+ CPM', en: 'Reach 200+ CPM' } },
+      { id: 'sniper', icon: '🎯', title: { kk: 'Снайпер', ru: 'Снайпер', en: 'Sniper' }, desc: { kk: '100% дәлдікпен аяқтаңыз', ru: 'Завершите со 100% точностью', en: 'Finish with 100% accuracy' } },
+      { id: 'botwin', icon: '🤖', title: { kk: 'Бот жеңушісі', ru: 'Победитель бота', en: 'Bot Slayer' }, desc: { kk: 'AI Боттан бұрын мәреге жетіңіз', ru: 'Обгоните AI Бота', en: 'Beat the AI Bot' } },
+      { id: 'hardcore', icon: '💀', title: { kk: 'Хардкор шебері', ru: 'Мастер хардкора', en: 'Hardcore Hero' }, desc: { kk: 'Хардкор режимін қатесіз өтіңіз', ru: 'Пройдите режим Хардкор', en: 'Complete Hardcore mode' } },
+      { id: 'level3', icon: '🔥', title: { kk: 'Ардагер', ru: 'Ветеран', en: 'Veteran' }, desc: { kk: '3-деңгейге (LV 3) көтеріліңіз', ru: 'Достигните 3 уровня (LV 3)', en: 'Reach Level 3' } }
+    ];
+
+    const SEEDED_RIVALS = [
+      { nickname: 'PyMaster_AI', avatar: '🤖', bestCpm: 340, xp: 1450, avgAcc: 98 },
+      { nickname: 'Aruzhan_Code', avatar: '🦊', bestCpm: 275, xp: 980, avgAcc: 96 },
+      { nickname: 'Nurlan_Dev', avatar: '⚡', bestCpm: 230, xp: 720, avgAcc: 94 },
+      { nickname: 'Almaty_Py', avatar: '🦅', bestCpm: 185, xp: 450, avgAcc: 91 }
+    ];
+
+    // ==================== 4. SOUND EFFECTS (Web Audio API) ====================
+    let audioCtx = null;
+    let soundOn = true;
+
+    function playTone(freq, dur, type = 'sine', vol = 0.06) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    const sfxKey = () => playTone(520 + Math.random() * 80, 0.04, 'triangle', 0.04);
+    const sfxErr = () => playTone(160, 0.12, 'sawtooth', 0.07);
+    const sfxWin = () => {
+      playTone(523.25, 0.12, 'sine', 0.08);
+      setTimeout(() => playTone(659.25, 0.12, 'sine', 0.08), 110);
+      setTimeout(() => playTone(783.99, 0.25, 'sine', 0.09), 220);
+    };
+
+    // ==================== 5. STATE & PROFILE STORAGE ====================
+    const $ = (id) => document.getElementById(id);
+
+    let lang = 'kk';
+    let mode = 'bot'; // bot | sprint | bugfix | hardcore
+    let diff = 'easy'; // easy | medium | hard
+    let botCpm = 220;
+    let snippetIdx = 0;
+
+    let profile = {
+      nickname: '',
+      avatar: '🐍',
+      xp: 0,
+      races: 0,
+      bestCpm: 0,
+      totalAcc: 0,
+      botWins: 0,
+      badges: []
+    };
+
+    try {
+      const savedLang = localStorage.getItem('pta_lang');
+      if (I18N[savedLang]) lang = savedLang;
+      const savedProf = localStorage.getItem('pta_profile');
+      if (savedProf) profile = { ...profile, ...JSON.parse(savedProf) };
+    } catch (e) {}
+
+    function saveLocalProfile() {
+      try { localStorage.setItem('pta_profile', JSON.stringify(profile)); } catch (e) {}
+      syncProfileToCloud();
+    }
+
+    const getLevel = () => Math.floor(profile.xp / 200) + 1;
+    const getLevelXp = () => profile.xp % 200;
+
+    // Game runtime state
+    let targetText = '';
+    let pos = 0;
+    let hits = 0;
+    let miss = 0;
+    let streak = 0;
+    let startTime = 0;
+    let finished = false;
+    let badChar = false;
+    let wrongMap = {};
+    let loopTimer = null;
+    let sprintLeft = 60;
+    let botProgress = 0;
+
+    function getCurrentItem() {
+      if (mode === 'bugfix') return BUGFIXES[snippetIdx % BUGFIXES.length];
+      const list = SNIPPETS[diff];
+      return list[snippetIdx % list.length];
+    }
+
+    function resolveText(raw) {
+      const t = I18N[lang];
+      return raw.replace(/@(ask|hi|even)/g, (_, k) => t[k]);
+    }
+
+    // ==================== 6. UI RENDERING ====================
+    function applyThemeAndLang() {
+      const t = I18N[lang];
+      document.documentElement.lang = lang;
+      $('app-title').textContent = t.title;
+      $('tab-label-arena').textContent = t.tabs.arena;
+      $('tab-label-leaderboard').textContent = t.tabs.leaderboard;
+      $('tab-label-achievements').textContent = t.tabs.achievements;
+      $('tab-label-profile').textContent = t.tabs.profile;
+
+      ['bot', 'sprint', 'bugfix', 'hardcore'].forEach((m) => {
+        $(`m-${m}-title`).textContent = t.modes[m][0];
+        $(`m-${m}-desc`).textContent = t.modes[m][1];
+      });
+
+      $('lbl-difficulty').textContent = t.lblDiff;
+      ['easy', 'medium', 'hard'].forEach((d) => {
+        const b = document.querySelector(`.diff-btn[data-diff="${d}"]`);
+        b.textContent = t.diffs[d];
+      });
+      $('lbl-bot').textContent = t.lblBot;
+      $('track-title').textContent = t.trackTitle;
+      $('racer-user-name').textContent = `${profile.avatar} ${profile.nickname || t.racerUser}`;
+      $('racer-bot-name').textContent = `🤖 ${t.racerBot} (${botCpm} CPM)`;
+      $('help-hint').textContent = t.helpHint;
+      $('lbl-cpm').textContent = t.lblCpm;
+      $('lbl-acc').textContent = t.lblAcc;
+      $('lbl-time').textContent = t.lblTime;
+      $('lbl-streak').textContent = t.lblStreak;
+      $('btn-restart').textContent = t.restart;
+      $('btn-next').textContent = t.next;
+      $('bugfix-hint-title').textContent = t.bugHintTitle;
+      $('res-lbl-acc').textContent = t.lblAcc;
+      $('res-lbl-time').textContent = t.lblTime;
+
+      $('lb-title').textContent = t.lbTitle;
+      $('lb-th-player').textContent = t.lbPlayer;
+      $('lb-th-cpm').textContent = t.lbCpm;
+      $('lb-th-acc').textContent = t.lbAcc;
+      $('ach-title').textContent = t.achTitle;
+
+      $('prof-lbl-races').textContent = t.profRaces;
+      $('prof-lbl-best').textContent = t.profBest;
+      $('prof-lbl-acc').textContent = t.profAcc;
+      $('prof-lbl-wins').textContent = t.profWins;
+      $('prof-edit-title').textContent = t.profEdit;
+      $('btn-save-profile').textContent = t.profSave;
+      $('prof-lbl-avatar').textContent = t.profAvatar;
+
+      document.querySelectorAll('.lang-btn').forEach((b) => {
+        const active = b.dataset.lang === lang;
+        b.className = `lang-btn px-2.5 py-1.5 rounded-lg transition ${active ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}`;
+      });
+
+      document.querySelectorAll('.mode-btn').forEach((b) => {
+        const active = b.dataset.mode === mode;
+        b.className = `mode-btn p-3 rounded-2xl border text-left transition ${
+          active
+            ? 'bg-blue-500/10 border-blue-500 text-blue-600 dark:text-blue-400 shadow-sm'
+            : 'bg-white dark:bg-[#131c31] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+        }`;
+      });
+
+      document.querySelectorAll('.diff-btn').forEach((b) => {
+        const active = b.dataset.diff === diff;
+        b.className = `diff-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+          active ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }`;
+      });
+
+      document.querySelectorAll('.bot-btn').forEach((b) => {
+        const active = Number(b.dataset.bot) === botCpm;
+        b.className = `bot-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+          active ? 'bg-rose-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }`;
+      });
+
+      $('bot-selector').classList.toggle('hidden', mode !== 'bot');
+      $('bot-lane').classList.toggle('hidden', mode !== 'bot');
+      $('bugfix-panel').classList.toggle('hidden', mode !== 'bugfix');
+
+      renderProfile();
+      renderLeaderboard();
+      renderAchievements();
+    }
+
+    function renderCode() {
+      const box = $('code-display');
+      box.textContent = '';
+      for (let i = 0; i < targetText.length; i++) {
+        const c = targetText[i];
+        const span = document.createElement('span');
+        span.textContent = c === '\n' ? (i === pos ? '↵\n' : '\n') : c;
+        if (i < pos) span.className = 'char-ok';
+        else if (i === pos) span.className = badChar ? 'char-err' : 'char-cur';
+        box.appendChild(span);
+      }
+
+      const pct = targetText.length ? Math.min(100, Math.round((pos / targetText.length) * 100)) : 0;
+      $('user-progress-fill').style.width = `${pct}%`;
+      $('user-racer-icon').style.left = `${Math.max(2, Math.min(98, pct))}%`;
+      $('racer-user-pct').textContent = `${pct}%`;
+    }
+
+    function updateStats() {
+      const now = Date.now();
+      const elapsed = startTime ? (now - startTime) / 1000 : 0;
+      const cpm = elapsed > 1 ? Math.round((hits / elapsed) * 60) : 0;
+      const acc = hits + miss > 0 ? Math.round((hits / (hits + miss)) * 100) : 100;
+
+      $('stat-cpm').textContent = cpm;
+      $('stat-acc').textContent = `${acc}%`;
+      $('stat-streak').textContent = streak;
+
+      if (mode === 'sprint') {
+        const left = startTime ? Math.max(0, Math.ceil(60 - elapsed)) : 60;
+        sprintLeft = left;
+        $('stat-time').textContent = `${left}с`;
+        if (startTime && left <= 0 && !finished) {
+          finishRace(false, true);
+        }
+      } else {
+        $('stat-time').textContent = `${Math.floor(elapsed)}с`;
+      }
+
+      // Combo badge
+      const mult = streak >= 40 ? 4 : streak >= 25 ? 3 : streak >= 12 ? 2 : 1;
+      const cb = $('combo-badge');
+      cb.textContent = mult > 1 ? `🔥 x${mult} COMBO` : 'x1 COMBO';
+      cb.className = mult > 1
+        ? 'px-2.5 py-0.5 rounded-full text-xs font-bold text-white fire-badge transition'
+        : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+
+      // Bot progress
+      if (mode === 'bot' && startTime && !finished) {
+        const botChars = (botCpm / 60) * elapsed;
+        botProgress = Math.min(100, Math.round((botChars / targetText.length) * 100));
+        $('bot-progress-fill').style.width = `${botProgress}%`;
+        $('bot-racer-icon').style.left = `${Math.max(2, Math.min(98, botProgress))}%`;
+        $('racer-bot-pct').textContent = `${botProgress}%`;
+      }
+
+      return { cpm, acc, elapsed };
+    }
+
+    function resetRace(keepSprint = false) {
+      clearInterval(loopTimer);
+      loopTimer = null;
+      const item = getCurrentItem();
+      targetText = resolveText(item.code);
+      $('snippet-meta').textContent = item.file;
+      if (mode === 'bugfix') {
+        $('bugfix-broken-code').textContent = item.broken;
+        $('bugfix-hint-text').textContent = item.hint[lang];
+      }
+
+      pos = 0;
+      badChar = false;
+      finished = false;
+      $('typing-input').value = '';
+
+      if (!keepSprint) {
+        hits = 0;
+        miss = 0;
+        streak = 0;
+        startTime = 0;
+        wrongMap = {};
+        botProgress = 0;
+        $('bot-progress-fill').style.width = '0%';
+        $('bot-racer-icon').style.left = '2%';
+        $('racer-bot-pct').textContent = '0%';
+        $('result-card').classList.add('hidden');
+      }
+
+      renderCode();
+      updateStats();
+    }
+
+    function unlockBadge(id, newly) {
+      if (!profile.badges.includes(id)) {
+        profile.badges.push(id);
+        newly.push(id);
+      }
+    }
+
+    function finishRace(hardcoreFailed = false, sprintTimeout = false) {
+      finished = true;
+      clearInterval(loopTimer);
+      const t = I18N[lang];
+      const { cpm, acc, elapsed } = updateStats();
+
+      const mult = streak >= 40 ? 4 : streak >= 25 ? 3 : streak >= 12 ? 2 : 1;
+      const wonBot = mode === 'bot' && !hardcoreFailed && botProgress < 100;
+      let earnedXp = 0;
+      if (!hardcoreFailed) {
+        earnedXp = Math.max(15, Math.round((cpm * 0.25 + acc * 0.3) * (mult > 1 ? 1.5 : 1)));
+        if (wonBot) earnedXp += 35;
+      }
+
+      // Update profile stats
+      profile.races += 1;
+      profile.totalAcc += acc;
+      profile.xp += earnedXp;
+      if (cpm > profile.bestCpm && !hardcoreFailed) profile.bestCpm = cpm;
+      if (wonBot) profile.botWins += 1;
+
+      const newlyUnlocked = [];
+      if (!hardcoreFailed) {
+        unlockBadge('first', newlyUnlocked);
+        if (cpm >= 200) unlockBadge('speed200', newlyUnlocked);
+        if (acc === 100) unlockBadge('sniper', newlyUnlocked);
+        if (wonBot) unlockBadge('botwin', newlyUnlocked);
+        if (mode === 'hardcore') unlockBadge('hardcore', newlyUnlocked);
+        if (getLevel() >= 3) unlockBadge('level3', newlyUnlocked);
+        sfxWin();
+      }
+
+      saveLocalProfile();
+      renderProfile();
+      renderLeaderboard();
+      renderAchievements();
+
+      // Show summary card
+      const card = $('result-card');
+      card.classList.remove('hidden');
+      $('res-title').textContent = hardcoreFailed ? t.hardcoreFail : (sprintTimeout ? t.sprintDone : t.done);
+      $('res-title').className = `text-xl font-extrabold ${hardcoreFailed ? 'text-rose-500' : 'text-emerald-500'}`;
+      $('res-xp').textContent = `+${earnedXp} XP`;
+      $('res-cpm').textContent = cpm;
+      $('res-acc').textContent = `${acc}%`;
+      $('res-time').textContent = `${Math.floor(elapsed)}с`;
+
+      if (mode === 'bot' && !hardcoreFailed) {
+        $('res-bot-outcome').textContent = wonBot ? t.botWin : t.botLose;
+        $('res-bot-outcome').className = `text-sm font-bold ${wonBot ? 'text-emerald-500' : 'text-rose-500'}`;
+      } else {
+        $('res-bot-outcome').textContent = '';
+      }
+
+      const topWrong = Object.entries(wrongMap)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([k, v]) => `${k} (${v})`)
+        .join(', ');
+      $('res-mistakes').textContent = topWrong ? `${t.wrongLabel}${topWrong}` : t.cleanRun;
+
+      const badgeBox = $('res-new-badges');
+      if (newlyUnlocked.length > 0) {
+        badgeBox.classList.remove('hidden');
+        badgeBox.innerHTML = newlyUnlocked.map((id) => {
+          const b = ACHIEVEMENTS.find((x) => x.id === id);
+          return `<span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-500 text-xs font-bold">${b.icon} ${b.title[lang]}</span>`;
+        }).join('');
+      } else {
+        badgeBox.classList.add('hidden');
+      }
+
+      $('typing-input').blur();
+    }
+
+    function handleChar(c) {
+      if (finished || pos >= targetText.length) return;
+      if (!startTime) {
+        startTime = Date.now();
+        loopTimer = setInterval(updateStats, 200);
+      }
+
+      const want = targetText[pos];
+      if (c === want) {
+        pos += 1;
+        hits += 1;
+        streak += 1;
+        badChar = false;
+        sfxKey();
+        if (want === '\n') {
+          while (targetText[pos] === ' ' || targetText[pos] === '\n') pos += 1;
+        }
+      } else {
+        miss += 1;
+        streak = 0;
+        badChar = true;
+        sfxErr();
+        const k = want === '\n' ? 'Enter' : want === ' ' ? I18N[lang].space : want;
+        wrongMap[k] = (wrongMap[k] || 0) + 1;
+        const wrap = $('code-wrapper');
+        wrap.classList.remove('shake');
+        void wrap.offsetWidth;
+        wrap.classList.add('shake');
+
+        if (mode === 'hardcore') {
+          renderCode();
+          finishRace(true, false);
+          return;
+        }
+      }
+
+      renderCode();
+      if (pos >= targetText.length) {
+        if (mode === 'sprint' && sprintLeft > 0) {
+          snippetIdx += 1;
+          resetRace(true);
+          loopTimer = setInterval(updateStats, 200);
+          return;
+        }
+        finishRace(false, false);
+      } else {
+        updateStats();
+      }
+    }
+
+    function renderProfile() {
+      const t = I18N[lang];
+      const name = profile.nickname || t.guest;
+      const lv = getLevel();
+      const lvXp = getLevelXp();
+      const avgAcc = profile.races > 0 ? Math.round(profile.totalAcc / profile.races) : 0;
+
+      $('user-mini-status').innerHTML = `${profile.avatar} <b>${name}</b> • LV ${lv} • ${profile.xp} XP`;
+      $('prof-avatar-big').textContent = profile.avatar;
+      $('prof-name').textContent = name;
+      $('prof-level-badge').textContent = `LV ${lv}`;
+      $('prof-xp-text').textContent = `${lvXp} / 200 XP`;
+      $('prof-xp-bar').style.width = `${Math.round((lvXp / 200) * 100)}%`;
+
+      $('prof-races').textContent = profile.races;
+      $('prof-best-cpm').textContent = profile.bestCpm;
+      $('prof-avg-acc').textContent = `${avgAcc}%`;
+      $('prof-wins').textContent = profile.botWins;
+      $('input-nickname').value = profile.nickname;
+    }
+
+    function renderLeaderboard() {
+      const combined = [...SEEDED_RIVALS, ...cloudLeaderboard];
+      const meName = profile.nickname || I18N[lang].guest;
+      if (profile.bestCpm > 0 && !combined.some((x) => x.nickname === meName)) {
+        combined.push({
+          nickname: meName,
+          avatar: profile.avatar,
+          bestCpm: profile.bestCpm,
+          xp: profile.xp,
+          avgAcc: profile.races > 0 ? Math.round(profile.totalAcc / profile.races) : 0,
+          isMe: true
+        });
+      }
+      combined.sort((a, b) => b.bestCpm - a.bestCpm || b.xp - a.xp);
+
+      $('lb-sync-badge').textContent = db ? '☁️ Cloud Live' : '💾 Local';
+      const body = $('leaderboard-body');
+      body.innerHTML = combined.slice(0, 15).map((r, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1;
+        const isCurrent = r.nickname === profile.nickname && profile.nickname !== '';
+        return `
+          <tr class="${isCurrent ? 'bg-blue-500/10 font-semibold' : ''}">
+            <td class="py-3 pr-3 font-mono">${medal}</td>
+            <td class="py-3 pr-3 flex items-center gap-2"><span>${r.avatar || '🐍'}</span><span>${r.nickname}</span></td>
+            <td class="py-3 pr-3 text-right font-mono font-bold text-blue-500">${r.bestCpm}</td>
+            <td class="py-3 pr-3 text-right font-mono text-amber-500">${r.xp}</td>
+            <td class="py-3 text-right font-mono text-emerald-500">${r.avgAcc || 0}%</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAchievements() {
+      const grid = $('achievements-grid');
+      grid.innerHTML = ACHIEVEMENTS.map((a) => {
+        const unlocked = profile.badges.includes(a.id);
+        return `
+          <div class="p-4 rounded-2xl border transition flex items-start gap-3 ${
+            unlocked
+              ? 'bg-amber-500/10 border-amber-500/40'
+              : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 opacity-60'
+          }">
+            <div class="text-2xl">${unlocked ? a.icon : '🔒'}</div>
+            <div>
+              <div class="font-bold text-sm">${a.title[lang]}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${a.desc[lang]}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tabId) {
+      ['arena', 'leaderboard', 'achievements', 'profile'].forEach((t) => {
+        $(`view-${t}`).classList.toggle('hidden', t !== tabId);
+        const btn = document.querySelector(`.tab-btn[data-tab="${t}"]`);
+        btn.className = `tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap flex items-center gap-1.5 ${
+          t === tabId
+            ? 'bg-blue-500 text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+      });
+    }
+
+    // ==================== 7. EVENT LISTENERS ====================
+    $('typing-input').addEventListener('input', (e) => {
+      const v = e.target.value.replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'");
+      e.target.value = '';
+      for (const ch of v) handleChar(ch);
+    });
+
+    $('code-wrapper').addEventListener('click', () => $('typing-input').focus());
+    $('typing-input').addEventListener('focus', () => $('code-wrapper').classList.add('border-blue-500'));
+    $('typing-input').addEventListener('blur', () => $('code-wrapper').classList.remove('border-blue-500'));
+
+    $('btn-restart').addEventListener('click', () => { resetRace(); $('typing-input').focus(); });
+    $('btn-next').addEventListener('click', () => { snippetIdx += 1; resetRace(); $('typing-input').focus(); });
+
+    document.querySelectorAll('.lang-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        lang = b.dataset.lang;
+        try { localStorage.setItem('pta_lang', lang); } catch (e) {}
+        applyThemeAndLang();
+        resetRace();
+      });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.addEventListener('click', () => switchTab(b.dataset.tab));
+    });
+
+    document.querySelectorAll('.mode-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode;
+        applyThemeAndLang();
+        resetRace();
+      });
+    });
+
+    document.querySelectorAll('.diff-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        diff = b.dataset.diff;
+        applyThemeAndLang();
+        resetRace();
+      });
+    });
+
+    document.querySelectorAll('.bot-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        botCpm = Number(b.dataset.bot);
+        applyThemeAndLang();
+        resetRace();
+      });
+    });
+
+    $('sound-toggle').addEventListener('click', () => {
+      soundOn = !soundOn;
+      $('sound-toggle').textContent = soundOn ? '🔊' : '🔇';
+    });
+
+    $('theme-toggle').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      $('theme-toggle').textContent = isDark ? '☀️' : '🌙';
+    });
+
+    document.querySelectorAll('.avatar-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        profile.avatar = b.dataset.avatar;
+        $('prof-avatar-big').textContent = profile.avatar;
+        saveLocalProfile();
+        applyThemeAndLang();
+      });
+    });
+
+    $('btn-save-profile').addEventListener('click', () => {
+      const val = $('input-nickname').value.trim();
+      if (!val) return;
+      profile.nickname = val;
+      saveLocalProfile();
+      applyThemeAndLang();
+      const msg = $('prof-save-msg');
+      msg.textContent = I18N[lang].profSaved;
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 2500);
+    });
+
+    // Default to dark theme for developer vibe
+    document.documentElement.classList.add('dark');
+    $('theme-toggle').textContent = '☀️';
+
+    // Boot
+    switchTab('arena');
+    applyThemeAndLang();
+    resetRace();
+    initFirebase();
+  </script>
+</body>
+</html>
